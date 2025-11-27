@@ -38,10 +38,10 @@ const Login = () => {
       isValid = false;
     }
 
-    if (!recaptchaValue) {
-      errors.recaptcha = "Please complete the CAPTCHA";
-      isValid = false;
-    }
+    // if (!recaptchaValue) {
+    //   errors.recaptcha = "Please complete the CAPTCHA";
+    //   isValid = false;
+    // }
 
     setErrors(errors);
     return isValid;
@@ -52,57 +52,89 @@ const Login = () => {
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
+  e.preventDefault();
 
-    if (validateForm()) {
-        setLoading(true);
+  if (validateForm()) {
+    setLoading(true);
 
-        if (!recaptchaValue) {
-            alert("Please complete the CAPTCHA");
-            setLoading(false);
-            return;
-        }
+    try {
+      const loginResponse = await instance.post(
+        "/auth/login",
+        { email, password },
+        { headers: { "Content-Type": "application/json" } }
+      );
 
-        try {
-            // Verify CAPTCHA with the server
-            const captchaResponse = await instance.post(
-                "auth/verify-captcha",
-                { captcha: recaptchaValue },
-                { headers: { "Content-Type": "application/json" } }
-            );
+      if (loginResponse.data.result) {
+        const { token } = loginResponse.data.responseData;
+        localStorage.setItem("accessToken", token);
 
-            if (!captchaResponse.data.success) {
-                alert("CAPTCHA verification failed. Please try again.");
-                setLoading(false);
-                return;
-            }
-
-           // toast.success("CAPTCHA verification successful.");
-
-            // Proceed with login
-            const loginResponse = await instance.post(
-                "/auth/login",
-                { email, password },
-                { headers: { "Content-Type": "application/json" } }
-            );
-
-            if (loginResponse.data.result) {
-                const { token } = loginResponse.data.responseData;
-                localStorage.setItem("accessToken", token);
-
-                toast.success("Login successful");
-                navigate("/headercontact");
-            } else {
-                toast.error("Login failed");
-            }
-        } catch (error) {
-            console.error("Error handling form submission:", error);
-            toast.error("Login failed, please enter correct email ID & password");
-        } finally {
-            setLoading(false);
-        }
+        toast.success("Login successful");
+        navigate("/headercontact");
+      } else {
+        toast.error("Login failed");
+      }
+    } catch (error) {
+      console.error("Login error:", error);
+      toast.error("Login failed, please enter correct email/password");
+    } finally {
+      setLoading(false);
     }
+  }
 };
+
+
+//   const handleSubmit = async (e) => {
+//     e.preventDefault();
+
+//     if (validateForm()) {
+//         setLoading(true);
+
+//         if (!recaptchaValue) {
+//             alert("Please complete the CAPTCHA");
+//             setLoading(false);
+//             return;
+//         }
+
+//         try {
+//             // Verify CAPTCHA with the server
+//             const captchaResponse = await instance.post(
+//                 "auth/verify-captcha",
+//                 { captcha: recaptchaValue },
+//                 { headers: { "Content-Type": "application/json" } }
+//             );
+
+//             if (!captchaResponse.data.success) {
+//                 alert("CAPTCHA verification failed. Please try again.");
+//                 setLoading(false);
+//                 return;
+//             }
+
+//            // toast.success("CAPTCHA verification successful.");
+
+//             // Proceed with login
+//             const loginResponse = await instance.post(
+//                 "/auth/login",
+//                 { email, password },
+//                 { headers: { "Content-Type": "application/json" } }
+//             );
+
+//             if (loginResponse.data.result) {
+//                 const { token } = loginResponse.data.responseData;
+//                 localStorage.setItem("accessToken", token);
+
+//                 toast.success("Login successful");
+//                 navigate("/headercontact");
+//             } else {
+//                 toast.error("Login failed");
+//             }
+//         } catch (error) {
+//             console.error("Error handling form submission:", error);
+//             toast.error("Login failed, please enter correct email ID & password");
+//         } finally {
+//             setLoading(false);
+//         }
+//     }
+// };
 
   // const handleSubmit = async (e) => {
   //   e.preventDefault();
@@ -233,7 +265,7 @@ const Login = () => {
                   </Form.Group>
 
                   {/* ReCAPTCHA Section */}
-                  <div className="mb-4 d-flex justify-content-center">
+                  {/* <div className="mb-4 d-flex justify-content-center">
                     <ReCAPTCHA
                       ref={captchaRef}
                           // sitekey="6Le657EpAAAAADHl0EnUi-58y19XOcORV9dehjAz"
@@ -248,7 +280,7 @@ const Login = () => {
                           // secretkey = "6LckIvEqAAAAAJokDpuRBhmJLdCAz2Y3wHkjQhuU"
                       onChange={handleRecaptchaChange}
                     />
-                  </div>
+                  </div> */}
                   {errors.recaptcha && <small className="text-danger d-flex justify-content-center">{errors.recaptcha}</small>}
 
                   <Row className="justify-content-center">
