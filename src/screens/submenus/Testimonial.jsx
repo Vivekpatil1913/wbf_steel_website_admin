@@ -184,7 +184,7 @@ const Testimonial = () => {
     setLoading(true);
     const accessToken = localStorage.getItem("accessToken"); // Retrieve access token
     try {
-      const response = await instance.get("testimonials/get-testimonials", {
+      const response = await instance.get("testimonials/list-testimonials", {
         headers: {
           Authorization: "Bearer " + accessToken,
           "Content-Type": "application/json",

@@ -158,7 +158,7 @@ const OurTeam = () => {
     setLoading(true);
     const accessToken = localStorage.getItem("accessToken"); // Retrieve access token
     try {
-      const response = await instance.get("team/find-teammembers", {
+      const response = await instance.get("team/list-teammembers", {
         headers: {
           Authorization: "Bearer " + accessToken,
           "Content-Type": "application/json",

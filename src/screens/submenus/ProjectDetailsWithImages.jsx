@@ -352,10 +352,35 @@ const ProjectDetailsWithImages = () => {
   //   });
   // };
 
-  const validateImageSize = (file) => {
-    const maxSize = 2 * 1024 * 1024; // 2MB in bytes
-    return file.size <= maxSize; // Returns true if file size is within limit
-  };
+ 
+const validateImageSize = (file) => {
+  return new Promise((resolve, reject) => {
+    const maxSize = 2 * 1024 * 1024; // 2MB
+
+    // Check file size first
+    if (file.size > maxSize) {
+      reject(`Image ${file.name} must be less than 2MB`);
+      return;
+    }
+
+    // Check width + height
+    const img = new Image();
+    img.onload = () => {
+      if (img.width === 450 && img.height === 500) {
+        resolve(true);
+      } else {
+        reject(
+          `Image must be exactly 450px (width) × 500px (height)`
+        );
+      }
+    };
+
+    img.onerror = () => reject(`Could not load image: ${file.name}`);
+
+    img.src = URL.createObjectURL(file);
+  });
+};
+
 
   //   const handleChange = async (name, value) => {
   //     if (name === "img" && value instanceof File) {
@@ -962,43 +987,75 @@ useEffect(() => {
     setShowTable(true);
     // window.location.reload();
   };
-  const handleImageChange = async (e) => {
-    const files = Array.from(e.target.files); // Convert FileList to an array
-    console.log(files); // Check if files are correctly selected
+  // const handleImageChange = async (e) => {
+  //   const files = Array.from(e.target.files); // Convert FileList to an array
+  //   console.log(files); // Check if files are correctly selected
 
-    // Validate image size for each file before setting it in formData
-    const validFiles = [];
-    const invalidFiles = [];
-    for (const file of files) {
-      try {
-        await validateImageSize(file); // Wait for validation to complete
-        validFiles.push(file); // If valid, add to valid files
-      } catch (error) {
-        invalidFiles.push({ file, error }); // If invalid, store the error
-      }
+  //   // Validate image size for each file before setting it in formData
+  //   const validFiles = [];
+  //   const invalidFiles = [];
+  //   for (const file of files) {
+  //     try {
+  //       await validateImageSize(file); // Wait for validation to complete
+  //       validFiles.push(file); // If valid, add to valid files
+  //     } catch (error) {
+  //       invalidFiles.push({ file, error }); // If invalid, store the error
+  //     }
+  //   }
+
+  //   // Update the formData with valid images
+  //   setFormData({
+  //     ...formData,
+  //     img: validFiles, // Store only valid files in formData
+  //   });
+
+  //   // Create image previews for valid files
+  //   const previews = validFiles.map((file) => URL.createObjectURL(file));
+  //   setImagePreviews(previews);
+
+  //   // Handle invalid files by setting the error messages
+  //   if (invalidFiles.length > 0) {
+  //     const errors = invalidFiles.map((item) => ({
+  //       file: item.file.name,
+  //       error: item.error,
+  //     }));
+  //     setErrors({ img: errors });
+  //   } else {
+  //     setErrors({ img: null }); // Clear previous errors if there are no invalid files
+  //   }
+  // };
+const handleImageChange = async (e) => {
+  const files = Array.from(e.target.files);
+
+  const validFiles = [];
+  const invalidFiles = [];
+
+  for (const file of files) {
+    try {
+      await validateImageSize(file);  // validate dimensions
+      validFiles.push(file);
+    } catch (error) {
+      invalidFiles.push(error);
     }
+  }
 
-    // Update the formData with valid images
-    setFormData({
-      ...formData,
-      img: validFiles, // Store only valid files in formData
-    });
+  // Update valid images
+  setFormData((prev) => ({
+    ...prev,
+    img: validFiles
+  }));
 
-    // Create image previews for valid files
-    const previews = validFiles.map((file) => URL.createObjectURL(file));
-    setImagePreviews(previews);
+  // Show preview of valid images
+  const previews = validFiles.map((file) => URL.createObjectURL(file));
+  setImagePreviews(previews);
 
-    // Handle invalid files by setting the error messages
-    if (invalidFiles.length > 0) {
-      const errors = invalidFiles.map((item) => ({
-        file: item.file.name,
-        error: item.error,
-      }));
-      setErrors({ img: errors });
-    } else {
-      setErrors({ img: null }); // Clear previous errors if there are no invalid files
-    }
-  };
+  // Show validation errors
+  if (invalidFiles.length > 0) {
+    setErrors({ img: invalidFiles });
+  } else {
+    setErrors({ img: null });
+  }
+};
 
   console.log(formData); // Make sure the files are in formData
 
@@ -1295,7 +1352,7 @@ useEffect(() => {
                       </Col>
 
                       <Form.Group controlId="project_images">
-                        <Form.Label>Upload multiple project Images<span className="text-danger">*</span> <small className="text-danger">(Image size must be less than 2MB)</small></Form.Label>
+                        <Form.Label>Upload multiple project Images<span className="text-danger">*</span> <small className="text-danger">(Image size must be less than 2MB & Image must be 450x500 pixels)</small></Form.Label>
                         <Form.Control
                           type="file"
                           name="project_images"
@@ -1306,13 +1363,18 @@ useEffect(() => {
                         {(!editMode || (editMode && errors.img)) &&
                           errors.img && (
                             <Form.Control.Feedback type="invalid">
-                              {Array.isArray(errors.img) ? (
+                              {Array.isArray(errors.img)
+                                ? errors.img.map((err, idx) => <div key={idx}>{err}</div>)
+                                : <div>{errors.img}</div>
+                              }
+
+                              {/* {Array.isArray(errors.img) ? (
                                 errors.img.map((err, idx) => (
                                   <div key={idx}>{err.error}</div>
                                 ))
                               ) : (
                                 <div>{errors.img}</div>
-                              )}
+                              )} */}
                             </Form.Control.Feedback>
                           )}
 
